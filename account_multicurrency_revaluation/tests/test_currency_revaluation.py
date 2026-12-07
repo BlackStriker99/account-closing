@@ -344,6 +344,20 @@ class TestCurrencyRevaluation(common.TransactionCase):
         self.assertAlmostEqual(sum(reval_move_lines.mapped("balance")), 800.00)
         self.assertAlmostEqual(sum(reval_move_lines.mapped("amount_currency")), 1000.00)
 
+    def test_reverse_nothing_to_reverse(self):
+        """A clear message, not a crash, when there is nothing to reverse."""
+        self.delete_journal_data()
+        wizard = self.env["wizard.reverse.currency.revaluation"].create(
+            {
+                "revaluation_interval_end_date": "2024-01-31",
+                "journal_id": self.reval_journal.id,
+            }
+        )
+        wizard.onchange_revaluation_interval_dates()
+        self.assertFalse(wizard.entries_to_reverse_ids)
+        with self.assertRaises(exceptions.UserError):
+            wizard.reverse_revaluate_currency()
+
     def test_revaluation_bank_account(self):
         self.delete_journal_data()
         usd_currency = self.env.ref("base.USD")
